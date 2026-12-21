@@ -1,0 +1,5 @@
+streamlit>=1.57,<2
+streamlit-folium>=0.26
+folium>=0.19
+requests>=2.31
+pytest>=8

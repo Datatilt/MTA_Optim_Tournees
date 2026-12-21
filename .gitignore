@@ -1,0 +1,7 @@
+*__pycache__/
+*.streamlit/
+*.pytest_cache/
+.venv/
+!/.streamlit/
+!/.streamlit/config.toml
+/.streamlit/secrets.toml
