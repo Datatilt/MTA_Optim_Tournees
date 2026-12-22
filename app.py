@@ -1,3 +1,23 @@
+"""
+    Application pour l'optimisation des tournées de livraison.
+    Cette application utilise les services IGN pour calculer les itinéraires routiers 
+    et vérifier les contraintes de gabarit.
+    Elle permet de définir un dépôt, plusieurs points de livraison, et les caractéristiques du véhicule.
+    L'utilisateur peut optimiser l'ordre des livraisons et obtenir une feuille de route détaillée.
+    Les fonctionnalités incluent :
+    - Géocodage d'adresses pour ajouter des points de livraison.
+    - Calcul de la matrice des coûts entre le dépôt et les points de livraison.
+    - Optimisation de l'ordre des livraisons pour minimiser le temps total de tournée.
+    - Visualisation de la tournée sur une carte interactive avec les restrictions signalées.
+    - Téléchargement de la feuille de route au format CSV et GPX.
+    Les restrictions de gabarit sont vérifiées sur chaque tronçon de l'itinéraire, et les tronçons 
+    problématiques sont mis en évidence sur la carte.
+    Note : Cette application est un prototype et ne remplace pas la vérification réglementaire 
+    ni la signalisation sur place.
+    Elle est limitée à une seule tournée à la fois et ne gère pas encore la sectorisation Gillet–Miller 
+    ni le traitement de grandes quantités de tournées.  
+"""
+
 from __future__ import annotations
 
 import csv
@@ -23,6 +43,7 @@ from planner import (
     optimize_tour,
 )
 from tour import build_schedule, path_cost, route_path
+from vehicle_diagram import truck_profile_svg
 
 
 st.set_page_config(
@@ -344,6 +365,15 @@ with left:
         options=list(VEHICLE_PRESETS),
         key="model_choice",
         on_change=_apply_vehicle_preset,
+    )
+    selected_vehicle = {
+        field: float(st.session_state[f"vehicle_{field}"])
+        for field in VEHICLE_LABELS
+    }
+    st.image(
+        truck_profile_svg(st.session_state.model_choice, selected_vehicle),
+        width="stretch",
+        alt=f"Vue de profil du camion {st.session_state.model_choice}, avec ses dimensions et poids",
     )
     vehicle: dict[str, float] = {}
     vehicle_columns = st.columns(2)
