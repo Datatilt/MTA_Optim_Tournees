@@ -20,12 +20,14 @@ par seconde et les résultats sont mis en cache localement pendant 24 heures.
 ## Fonctions disponibles
 
 - Modèles de véhicules préremplis (porteur 19 t, porteur 26 t, semi-remorque,
-  train routier 44 t), valeurs modifiables et mode ADR.
+  train routier 44 t), valeurs modifiables, schéma 2D et mode ADR.
 - Dépôt et livraisons ajoutés par suggestion d’adresse IGN, clic sur la carte
   ou collage d’une liste d’adresses.
 - Carte Plan IGN ou photo aérienne, ordre optimisé, horaires, temps sur place,
   kilomètres cumulés, pause de 45 minutes et retour facultatif au dépôt.
 - Feuille de route téléchargeable en CSV et itinéraire téléchargeable en GPX.
+- Le schéma de profil du véhicule sélectionné affiche les dimensions et poids
+  renseignés; il est indicatif et non à l’échelle.
 - Recherche exacte de l’ordre jusqu’à 8 livraisons; au-delà, plus proche voisin
   suivi d’une amélioration 2-opt.
 
@@ -55,3 +57,27 @@ encore intégrées.
 ```powershell
 python -m pytest
 ```
+
+## CI/CD
+
+Le workflow [GitHub Actions](.github/workflows/ci.yml) s’exécute sur les
+pull requests vers `main`, après chaque push sur `main` et à la demande. Il
+installe Python 3.12 et les dépendances, compile les modules Python et lance
+les tests.
+
+Le déploiement est assuré par **Streamlit Community Cloud**, qui suit le dépôt
+et la branche configurés pour l’application. Après la fusion d’une pull
+request dans cette branche, Streamlit détecte le changement et redéploie
+l’application. Aucun secret ni jeton de déploiement Streamlit n’est requis
+dans GitHub Actions.
+
+Pour empêcher le déploiement d’un changement qui échoue aux tests, configurez
+une règle de protection sur `main` dans GitHub : exiger une pull request et le
+contrôle de statut **Tests** avant la fusion. L’application Streamlit Cloud
+doit pointer vers la même branche `main` et le point d’entrée `app.py`.
+Voir la documentation officielle pour [déployer une application](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+et [gérer une application](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app).
+
+## Application en ligne
+
+[Ouvrir l’application Streamlit](https://mta-optim-tournee.streamlit.app/)
