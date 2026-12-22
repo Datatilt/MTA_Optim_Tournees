@@ -19,6 +19,19 @@ BREAK_MINUTES = 45
 
 
 def route_path(order: Sequence[int], return_to_depot: bool) -> list[int]:
+    """
+        Constructs the full path of the tour based on the order of stops and 
+        whether to return to the point of deposit.
+        The path starts at the deposit (0), visits each stop in the specified order, 
+        and optionally returns to the deposit at the end.
+
+        Args:
+            order (Sequence[int]): The order of stops to visit.
+            return_to_depot (bool): Whether to return to the deposit after the last stop.
+
+        Returns:
+            list[int]: The full path of the tour, including the deposit and stops.
+    """
     path = [0, *order]
     if return_to_depot:
         path.append(0)
@@ -26,6 +39,16 @@ def route_path(order: Sequence[int], return_to_depot: bool) -> list[int]:
 
 
 def path_cost(path: Sequence[int], costs: Sequence[Sequence[float]]) -> float:
+    """
+        Calculates the total cost of a given path based on the provided cost matrix.
+
+        Args:
+            path (Sequence[int]): The sequence of stops in the path.
+            costs (Sequence[Sequence[float]]): A 2D list representing the cost between each pair of stops.
+
+        Returns:
+            float: The total cost of traveling along the specified path.
+    """
     return sum(costs[start][end] for start, end in zip(path, path[1:]))
 
 
@@ -35,6 +58,18 @@ def optimize_order(
     return_to_depot: bool,
     exact_limit: int = 8,
 ) -> list[int]:
+    """
+        Optimizes the order of stops for a delivery tour based on the provided cost matrix.
+
+        Args:
+            costs (Sequence[Sequence[float]]): A 2D list representing the cost between each pair of stops.
+            stop_count (int): The number of stops to visit.
+            return_to_depot (bool): Whether to return to the deposit after the last stop.
+            exact_limit (int): The maximum number of stops for which an exact solution will be computed.
+
+        Returns:
+            list[int]: The optimized order of stops.
+    """
     if stop_count < 1:
         raise ValueError("La tournée doit contenir au moins un arrêt.")
 
@@ -98,6 +133,23 @@ def build_schedule(
     departure: time,
     return_to_depot: bool,
 ) -> list[dict[str, Any]]:
+    """
+        Builds a detailed schedule for the delivery tour based on the optimized order of stops,
+        the cost and distance matrices, and the departure time.
+
+        Args:
+            order (Sequence[int]): The optimized order of stops.
+            costs (Sequence[Sequence[float]]): A 2D list representing the cost between each pair of stops.
+            distances (Sequence[Sequence[float]]): A 2D list representing the distance between each pair of stops.
+            depot_name (str): The name of the depot.
+            stops (Sequence[dict[str, Any]]): A list of dictionaries containing information about each stop.
+            departure (time): The departure time from the depot.
+            return_to_depot (bool): Whether to return to the depot after the last stop.
+
+        Returns:
+            list[dict[str, Any]]: A list of dictionaries representing the schedule, including arrival and departure times,
+            cumulative distances, and time spent at each stop.  
+    """
     path = route_path(order, return_to_depot)
     current_time = datetime.combine(datetime.today().date(), departure)
     cumulative_km = 0.0
