@@ -1,3 +1,13 @@
+"""
+    Tests for the planner module, which includes functions for route auditing, cost matrix building,
+    and leg route selection based on vehicle constraints and ADR regulations.
+    These tests ensure that the planner correctly handles various scenarios, including constraint grouping, 
+    route auditing for vehicle restrictions, and the selection of leg routes with appropriate fallbacks 
+    when constraints are unsupported or routes are unreachable.
+    The tests use pytest for assertions and exception handling, verifying that the planner functions
+    behave as expected under different conditions.
+"""
+
 from ign_services import NoRouteError, UnsupportedConstraintError
 from planner import audit_route, build_cost_matrix, choose_leg_route, constraint_groups
 
@@ -12,6 +22,14 @@ VEHICLE = {
 
 
 def test_constraint_groups_respect_ign_limit_and_cover_vehicle_restrictions():
+    """
+        Tests the constraint grouping function to ensure that it respects the IGN service's limit of 3
+        constraints per request and that it covers all relevant vehicle restrictions.
+        It verifies that the generated groups of constraints do not exceed the maximum allowed size and that
+        all relevant vehicle restrictions are covered.
+        The test checks that the constraint groups are correctly formed and that the keys of the constraints
+        match the expected set of vehicle restrictions.
+    """
     groups = constraint_groups(VEHICLE, adr=True)
 
     assert all(len(group) <= 3 for group in groups)
@@ -28,6 +46,13 @@ def test_constraint_groups_respect_ign_limit_and_cover_vehicle_restrictions():
 
 
 def test_audit_flags_exceeded_height_and_adr_prohibition():
+    """
+        Tests the route auditing function to ensure that it correctly flags exceeded height restrictions
+        and ADR prohibitions for dangerous goods.
+        It verifies that the audit function identifies issues related to vehicle height and ADR regulations
+        based on the provided route data.
+        The test checks that the identified issues match the expected criteria for height and ADR violations.
+    """
     route = {
         "portions": [
             {
