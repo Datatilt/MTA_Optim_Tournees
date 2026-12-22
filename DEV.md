@@ -56,16 +56,38 @@ Les services publics utilisés sont l’autocomplétion d’adresses et le calcu
 d’itinéraire de la Géoplateforme IGN. Les durées sont des estimations du réseau
 routier, pas des durées tenant compte du trafic en temps réel.
 
+### Couverture des exigences
+
+| Exigence | État actuel |
+|---|---|
+| Choisir hauteur, largeur, longueur, poids total et poids par essieu | Oui. Les cinq paramètres sont modifiables. |
+| Choisir les quatre modèles de camion demandés | Oui. Porteur 19 t, porteur 26 t, semi-remorque et train routier 44 t sont proposés, avec un mode personnalisé supplémentaire. Les valeurs sont indicatives et à valider avec le parc réel. |
+| ADR : exclure les tunnels et voies interdites aux matières dangereuses | Partiel. Les contraintes sont transmises à l’IGN et les restrictions connues sont contrôlées, mais leur prise en charge dépend du moteur et de la couverture disponibles. |
+| Dépôt et livraisons par suggestions d’adresses IGN, clic carte ou liste collée | Oui. Pour une liste collée, le prototype retient la première suggestion IGN; les adresses ambiguës ne sont pas encore soumises à validation individuelle. |
+| Régler le temps passé sur place | Oui, avec une durée par défaut et une durée modifiable pour chaque livraison. |
+| Choisir l’heure de départ et le retour au dépôt | Oui. |
+| Calculer les temps de trajet entre tous les points | Partiel. Des durées routières sont calculées depuis le réseau IGN, mais elles ne tiennent pas compte du trafic en temps réel. |
+| Comparer toutes les combinaisons jusqu’à 8 arrêts | Oui. La recherche exhaustive minimise le temps de conduite estimé. |
+| Approximer l’ordre de passage au-delà de 8 arrêts | Oui. Le prototype utilise le plus proche voisin puis une amélioration 2-opt. |
+| Vérifier toutes les restrictions de chaque tronçon et trouver systématiquement un passage conforme | Partiel, non garanti. Des restrictions exposées par l’IGN sont examinées et plusieurs combinaisons de contraintes sont testées. La couverture et les contraintes prises en charge varient; l’application signale les contrôles incomplets, mais ne garantit pas de détour conforme pour chaque restriction. |
+| Feuille de route : départ, arrivées, kilomètres cumulés, gain par rapport à l’ordre saisi et pause | Oui, à partir des durées estimées. Une pause de 45 minutes est insérée après 4 h 30 de conduite; sa position au milieu d’un tronçon est approximative. |
+| Copier pour un tableur, imprimer ou télécharger en GPX | Partiel. La feuille de route est téléchargeable en CSV et le parcours en GPX. Il n’y a pas encore de commande dédiée pour copier ou imprimer. |
+| Afficher le Plan IGN ou une photo aérienne | Oui. |
+| Afficher un schéma 2D du camion sélectionné | Oui. Le profil indique les dimensions et poids saisis, mais il est illustratif et non à l’échelle. |
+| Traiter les 600 tournées du matin et les 1 200 tournées de la journée | Non, pas encore. Le prototype traite une tournée à la fois; l’import en lots, les 24 agences et la sectorisation Gillet–Miller restent à réaliser. |
+
 ### Organisation du code
 
 | Fichier | Responsabilité | Utilité pour le besoin |
 |---|---|---|
 | [`app.py`](app.py) | Interface Streamlit, carte, saisie du véhicule et des arrêts, affichage et exports. | Permet à un utilisateur de tester une tournée sans préparer de fichier de données. |
+| [`vehicle_diagram.py`](vehicle_diagram.py) | Génération du schéma SVG du camion sélectionné, annoté avec les paramètres saisis. | Visualise le gabarit du véhicule dans l’interface. |
 | [`ign_services.py`](ign_services.py) | Appels IGN pour les adresses et les itinéraires, contrôle des réponses, temporisation et cache. | Fournit les coordonnées, distances, durées et géométries nécessaires à la simulation. |
 | [`planner.py`](planner.py) | Modèles de véhicules, groupes de contraintes, construction de matrice et examen des restrictions reçues. | Relie les caractéristiques du camion aux calculs de trajet et à la comparaison des arrêts. |
 | [`tour.py`](tour.py) | Ordre de passage, calcul du coût d’un ordre et feuille de route avec pause après 4 h 30 de conduite. | Fournit le premier mécanisme d’optimisation à l’échelle d’une seule tournée. |
 | [`tests/`](tests) | Tests ciblés sur l’optimisation, la pause, les contraintes et les replis. | Réduit le risque de régression lors de l’intégration des données réelles. |
 | [`requirements.txt`](requirements.txt) | Dépendances Python de l’application et des tests. | Permet d’installer et de relancer le prototype. |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Vérifications automatiques sur les pull requests et les pushs vers `main`. | Détecte les erreurs de compilation et les régressions avant/après intégration. |
 
 ### Méthode d’optimisation actuelle
 
@@ -232,14 +254,14 @@ anomalie explicite.
 Le prototype construit une matrice dirigée : les distances et temps de `A vers
 B` ne sont pas supposés identiques à ceux de `B vers A`. Pour six livraisons,
 avec un retour au dépôt et deux groupes de contraintes, cela représente
-environ **84 appels de calcul routier par tournée** avant les effets du cache,
+environ **96 appels de calcul routier par tournée** avant les effets du cache,
 des routes introuvables ou des replis. À titre d’ordre de grandeur, cela ferait
-jusqu’à **50 400 appels pour 600 tournées** et **100 800 pour 1 200 tournées**
+jusqu’à **57 600 appels pour 600 tournées** et **115 200 pour 1 200 tournées**
 dans cette configuration.
 
 La limite publiée du service IGN est de cinq requêtes par seconde depuis une
-même adresse IP, soit un plancher théorique d’environ 2 h 48 pour 50 400
-requêtes et 5 h 36 pour 100 800 requêtes, sans compter la latence, les reprises
+même adresse IP, soit un plancher théorique d’environ 3 h 12 pour 57 600
+requêtes et 6 h 24 pour 115 200 requêtes, sans compter la latence, les reprises
 et les autres utilisateurs du service. Ce calcul est un signal de capacité,
 pas une promesse de durée. Le nombre réel d’arrêts, le cache et le moteur de
 routage modifieront fortement le résultat. Le mode ADR ou les appels de repli
@@ -312,8 +334,36 @@ exceptions et à surveiller le temps d’exécution. Il ne nécessite pas, à lu
 seul, de changer l’algorithme ; une optimisation globale de l’affectation des
 clients ou des véhicules constituerait un chantier distinct.
 
+## 8. CI/CD avec GitHub et Streamlit Community Cloud
+
+Le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) réalise
+l’intégration continue (CI) sur les pull requests vers `main`, sur les pushs
+vers `main` et à la demande. Il utilise Python 3.12, installe
+[`requirements.txt`](requirements.txt), compile les modules de l’application
+et exécute `python -m pytest -q`. Les tests sont locaux et ne sollicitent pas
+les API IGN.
+
+Le déploiement continu (CD) est confié à **Streamlit Community Cloud** :
+
+1. Dans les paramètres de l’application Streamlit, vérifier que le dépôt GitHub,
+   la branche `main` et le fichier principal `app.py` sont sélectionnés.
+2. Dans GitHub, protéger `main` en exigeant une pull request et la réussite du
+   contrôle de statut **Tests** avant toute fusion.
+3. Après une fusion autorisée dans `main`, Streamlit Community Cloud détecte
+   le nouveau commit et redéploie l’application à partir du dépôt.
+4. Vérifier l’état du déploiement et les journaux de l’application dans le
+   tableau de bord Streamlit Community Cloud.
+
+GitHub Actions ne tente pas de déployer directement vers Streamlit : il n’y a
+pas de commande de déploiement ni de secret Streamlit à ajouter dans le dépôt.
+La règle de protection GitHub est importante : sans elle, le déploiement
+automatique de Streamlit peut commencer après un push sur `main` même si le
+workflow CI de ce push échoue.
+
 ## Références techniques
 
 - [Calcul d’itinéraire de la Géoplateforme IGN](https://ignf.github.io/cartes.gouv.fr-documentation/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-itineraire/)
 - [Autocomplétion d’adresses de la Géoplateforme IGN](https://ignf.github.io/cartes.gouv.fr-documentation/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/autocompletion/)
+- [Déployer sur Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+- [Gérer une application Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app)
 - [Lancement du prototype](README.md#lancer-lapplication)
